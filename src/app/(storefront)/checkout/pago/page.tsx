@@ -12,6 +12,7 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 export const metadata: Metadata = {
   title: "Pago",
   description: "Registra el comprobante de tu pago.",
+  robots: { index: false, follow: false },
 };
 
 // Reads the httpOnly checkout cookie and order state at request time.

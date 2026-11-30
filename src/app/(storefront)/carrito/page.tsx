@@ -10,6 +10,7 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 export const metadata: Metadata = {
   title: "Tu carrito",
   description: "Revisa tu bolsa antes de confirmar la entrega.",
+  robots: { index: false, follow: false },
 };
 
 // Loads active zones and stock at request time so cart can reflect a previously

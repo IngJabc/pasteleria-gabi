@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 import { DM_Sans, Nunito } from "next/font/google";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_URL,
+} from "@/features/seo/metadata";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -19,12 +24,26 @@ const dmSans = DM_Sans({
 // Brand identity comes from the supplied design-system reference
 // ("Dulce Atelier" — "Un poquito de alegría, en cada bocado.").
 export const metadata: Metadata = {
+  metadataBase: SITE_URL,
   title: {
-    default: "Dulce Atelier",
-    template: "%s | Dulce Atelier",
+    default: SITE_NAME,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Pequeños antojos. Grandes momentos. Horneado artesanal en Barquisimeto, Venezuela.",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  // Public storefront pages are indexable by default; admin and transactional
+  // routes override this with `robots: { index: false, follow: false }`.
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

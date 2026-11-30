@@ -6,11 +6,14 @@ import { ProductGridSkeleton } from "@/features/catalog/components/product-grid"
 import { listActiveProducts } from "@/features/catalog/queries";
 import { getProductStockMap } from "@/features/catalog/public-data";
 import { createSupabaseServerClient } from "@/infrastructure/supabase/server";
+import { buildStorefrontMetadata } from "@/features/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildStorefrontMetadata({
   title: "Nuestras tortas",
-  description: "Catálogo de tortas y porciones artesanales en Barquisimeto.",
-};
+  description:
+    "Catálogo de tortas y porciones artesanales en Barquisimeto, Venezuela.",
+  path: "/productos",
+});
 
 export default function CatalogPage() {
   return (

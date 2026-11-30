@@ -38,6 +38,10 @@ src/app/
 ├── layout.tsx                       # Root layout: <html lang="es">, fonts, metadata
 ├── globals.css                      # Tailwind CSS entry + storefront/admin tokens
 ├── favicon.ico
+├── icon.png                         # /icon.png          512x512 browser icon
+├── apple-icon.png                   # /apple-icon.png    180x180 Apple touch icon
+├── robots.ts                        # /robots.txt        crawl rules + sitemap URL
+├── sitemap.ts                       # /sitemap.xml       request-time public routes
 ├── (storefront)/page.tsx            # /                    public product list
 ├── (storefront)/productos/[slug]/
 │   ├── page.tsx                     # /productos/[slug]    public product detail
@@ -383,3 +387,41 @@ remains red for three unchanged unrelated pre-existing failures listed in
 `TASKS.md`: **546 of 549 tests and 57 of 59 files passed**. Migrations 016, 017
 and 018 remain local-only; remote application and runtime Realtime validation
 remain human gates.
+
+## 11. Storefront SEO and social metadata (ADR #46)
+
+- **Single source:** `src/features/seo/metadata.ts` owns the canonical origin
+  (`https://pasteleria-gabi.vercel.app`), site name, description, locale and the
+  `buildStorefrontMetadata()` page builder. Next.js merges metadata shallowly, so
+  a page-level `openGraph`/`twitter` object replaces the parent one; indexable
+  pages therefore receive complete social objects instead of inherited
+  fragments. If the store moves to a custom domain, update the origin there so
+  canonical URLs, `robots.txt` and `sitemap.xml` stay consistent.
+- **Public pages:** `/`, `/productos` and `/productos/[slug]` emit canonical
+  URLs plus Open Graph/Twitter cards. The product detail uses `generateMetadata`,
+  reuses the first real product image and keeps `instant = false`; an unknown or
+  inactive slug returns a `noindex, nofollow` fallback with no canonical.
+- **Private pages:** `/carrito`, both checkout steps, `/seguimiento/*` and the
+  admin panel are `noindex, nofollow`. The admin layout keeps its own
+  fail-closed gate and does not inherit social cards intended for the storefront.
+- **Crawl surfaces:** `src/app/robots.ts` disallows `/admin`, `/carrito`,
+  `/checkout` and `/seguimiento`, and advertises the sitemap and host.
+  `src/app/sitemap.ts` calls `connection()` so it renders per request, lists the
+  home, catalog and every active product, and falls back to the static public
+  routes when the catalog read fails. No build-time database dependency is
+  introduced.
+- **Structured data:** product detail renders Schema.org `Product` JSON-LD from
+  the published catalog row only (name, description, canonical URL, brand,
+  images and a USD offer when the price is above zero). `aggregateRating`
+  requires at least one published review; availability and any other fact not
+  present in the row are omitted. Inline JSON-LD is escaped before rendering.
+- **Assets:** `favicon.ico` (16/32/48 PNG entries), `icon.png` (512x512) and
+  `apple-icon.png` (180x180) are generic cupcake marks in the storefront palette;
+  `public/og-image.jpg` and `public/twitter-image.jpg` are 1200x630 JPEG cards
+  built from existing storefront colors, the existing name/slogan and a real
+  catalog photo. No Vercel icon remains.
+- **Known limitation:** an unknown product slug still returns HTTP 200 because
+  `notFound()` runs inside the streamed detail shell; this predates the metadata
+  work (the deployed site behaves the same). The `noindex, nofollow` fallback
+  mitigates indexing; changing the status would require removing the streamed
+  skeleton, which is outside this metadata scope.

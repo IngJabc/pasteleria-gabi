@@ -1477,3 +1477,26 @@ Partial Prefetching enabled; `/admin/notificaciones` present). `git diff --check
 Full `npm run lint` was not rerun in this objective; its pre-existing unrelated
 failures remain out of scope. No commit, push, PR, deployment, environment,
 Storage policy or database change was made.
+
+---
+
+## Storefront SEO and social metadata (local, uncommitted)
+
+Branch: `features/seo-branding-metadata` (from `1e4ccb4`). No commit, push, PR, merge, deployment, remote migration, environment or secret change performed. ADR #46 records the decision.
+
+Goal: give the public storefront truthful, indexable metadata and crawl surfaces without inventing brand facts and without touching checkout, payments, inventory, auth, database or worker behavior. The canonical production origin is `https://pasteleria-gabi.vercel.app` (GitHub repository homepage plus a live fetch of the deployed app); the repository documents no site-URL variable, so the origin lives in `src/features/seo/metadata.ts`.
+
+- [x] `src/features/seo/metadata.ts` centralizes site name, description, locale and absolute-URL resolution; `buildStorefrontMetadata()` returns title, description, canonical, complete Open Graph and Twitter fields, and `noindex` handling. Next.js merges metadata shallowly, so pages receive complete social objects instead of inherited fragments.
+- [x] Root layout sets `metadataBase`, `applicationName`, the `%s | Dulce Atelier` template and site-wide robots defaults (`max-image-preview: large`, unlimited snippet/video previews). The `(storefront)` layout supplies social defaults for private routes that do not build page metadata.
+- [x] `/`, `/productos` and `/productos/[slug]` publish canonical URLs and complete OG/Twitter cards. Product detail uses `generateMetadata`, reuses the first real product image and keeps `instant = false`; unknown or inactive slugs return a Spanish `noindex, nofollow` title with no canonical.
+- [x] Product detail adds Schema.org `Product` JSON-LD built only from the published catalog row: name, description, canonical URL, brand, image(s) and a USD offer when the price is above zero. `aggregateRating` appears only when the review aggregate reports at least one published review; availability is omitted because it changes per request and is not part of the catalog row. Inline JSON-LD is escaped.
+- [x] `/carrito` and both checkout steps are `noindex, nofollow`; admin and tracking already were.
+- [x] `src/app/robots.ts` disallows `/admin`, `/carrito`, `/checkout` and `/seguimiento`, and advertises the sitemap and host. `src/app/sitemap.ts` renders per request via `connection()`, lists `/`, `/productos` and every active product, and falls back to the static public routes when the catalog read fails.
+- [x] Icons replaced: `src/app/favicon.ico` (16/32/48 PNG entries), `src/app/icon.png` (512x512) and `src/app/apple-icon.png` (180x180) are generic cupcake marks in the storefront palette; no Vercel asset remains. `public/og-image.jpg` and `public/twitter-image.jpg` are 1200x630 JPEG cards using storefront colors, the existing name/slogan, factual catalog wording and a real catalog photo.
+- [x] Focused SEO tests cover metadata assembly, absolute titles, product image overrides, noindex/canonical rules, description truncation, truthful Product JSON-LD and JSON escaping.
+- [x] Rendered-output check (local `next start` on port 3100): home/catalog/product titles, descriptions, canonicals, OG/Twitter tags (including `twitter:image:alt`), product JSON-LD, icon links, `robots.txt`, dynamic sitemap entries and asset MIME types all matched expectations. An unknown product returned `noindex, nofollow` with no canonical.
+- [x] Validation: focused SEO suite **2 files / 11 tests PASS**; `npm run typecheck` PASS; `npm run lint` reported no findings in any SEO-touched file (full lint remains red only for pre-existing unrelated files); `npm run build` PASS with Next.js 16.4.6 (`/robots.txt` static, `/sitemap.xml` dynamic).
+- [ ] Known limitation (pre-existing, unchanged): an unknown `/productos/[slug]` returns HTTP 200 because `notFound()` runs inside the streamed detail shell; the deployed site behaves the same. The new `noindex, nofollow` metadata mitigates indexing. Correcting the status would require removing the streamed skeleton, which is outside this metadata task.
+- [ ] Manual after deployment: confirm `https://pasteleria-gabi.vercel.app/robots.txt`, `/sitemap.xml`, the three icon files and both social cards; paste a product URL into a social preview debugger; submit the sitemap in Google Search Console. Do not apply migrations or change environment variables for this work.
+
+Validation detail: full `npm test` is red only for the three unchanged pre-existing failures — `general-notifications-migration.test.ts` local-PostgreSQL `operator is not unique: text || "char"`, the same file's `pago_movil requires a BCV snapshot and VES total`, and `general-notifications-manager.test.ts` CRLF-vs-`\n` static expectation. Full `npm run lint` is red only for pre-existing `src/components/ui/image-modal.tsx` (`react-hooks/set-state-in-effect`) and untracked `tmp_validate.cjs`. Those files are unrelated to this work and were left untouched.

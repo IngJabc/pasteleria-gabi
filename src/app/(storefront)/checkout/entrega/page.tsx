@@ -9,6 +9,7 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 export const metadata: Metadata = {
   title: "Entrega",
   description: "Cuéntanos dónde llevamos tu pedido.",
+  robots: { index: false, follow: false },
 };
 
 // Reads delivery zones/settings at request time; block prerendering.

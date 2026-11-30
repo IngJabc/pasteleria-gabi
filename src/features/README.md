@@ -24,6 +24,7 @@ screens; other feature UI remains planned:
 | `pos/` | Walk-in sales use the `payments/` POS form at `/admin/punto-de-venta` (SPEC §9); combined payments remain unavailable. Cash-only external payment registration lives at `/admin/pagos/externo`. |
 | `admin/` | **Admin UI read layer:** nine gated server modules (`format`, `overview`, `orders`, `notifications`, `cancellations`, `receipts`, `inventory`, `settings-read`, `refunds-read`) plus `components/payments/` and `components/ops/`. Every helper calls `requireActiveAdminId()`; RLS tables use the session client and only `get_product_stock` uses the service-role client. Missing local-only relations degrade to fixed Spanish `unavailable` results — never fabricated data. Cancellation approval, delivery-zone CRUD, payment-method toggles, reserve policy and admin-team CRUD remain unavailable (no backend rule). |
 | `notifications/` | Supabase Realtime alerts and prepared WhatsApp links (SPEC §13). |
+| `seo/` | **Public metadata layer:** canonical origin, per-page Open Graph/Twitter builder, icon and social-card assets, `robots.txt`/`sitemap.xml` and catalog-backed Product JSON-LD (ADR #46). |
 
 Customer-facing and administrative capabilities stay clearly separated: admin
 modules are only mounted under `src/app/(admin)/admin`.

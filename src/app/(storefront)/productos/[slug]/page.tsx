@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ProductDetail } from "@/features/catalog/components/product-detail";
 import { ProductDetailSkeleton } from "@/features/catalog/components/product-detail-skeleton";
 import { getActiveProductBySlug } from "@/features/catalog/queries";
+import type { CatalogProduct } from "@/features/catalog/schemas";
 import {
   getActiveDeliveryZones,
   getProductStock,
@@ -12,11 +13,46 @@ import {
 import { createSupabaseServerClient } from "@/infrastructure/supabase/server";
 import { listPublishedReviewsByProduct } from "@/features/reviews/queries";
 import { ProductReviewsSection } from "@/features/reviews/components/product-reviews";
+import {
+  buildStorefrontMetadata,
+  truncateDescription,
+} from "@/features/seo/metadata";
+import { ProductJsonLd } from "@/features/seo/product-json-ld";
 
-export const metadata: Metadata = {
-  title: "Detalle del producto",
-  description: "Información del producto disponible en el catálogo público.",
-};
+const productNotFoundDescription =
+  "El producto que buscas no está disponible o ya no forma parte del catálogo.";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  let product: CatalogProduct | null = null;
+  try {
+    const client = await createSupabaseServerClient();
+    product = await getActiveProductBySlug(client, slug);
+  } catch {
+    product = null;
+  }
+
+  if (!product) {
+    return buildStorefrontMetadata({
+      title: "Producto no disponible",
+      description: productNotFoundDescription,
+      path: `/productos/${encodeURIComponent(slug)}`,
+      noIndex: true,
+    });
+  }
+
+  const image = product.images[0];
+  return buildStorefrontMetadata({
+    title: product.name,
+    description: truncateDescription(product.description),
+    path: `/productos/${encodeURIComponent(product.slug)}`,
+    images: image ? [{ url: image.url, alt: image.alt }] : undefined,
+  });
+}
 
 // Product detail reads request-bound Supabase/cookies; block prerendering.
 export const instant = false;
@@ -75,6 +111,7 @@ async function CatalogProduct({
 
   return (
     <>
+      <ProductJsonLd product={product} />
       <ProductDetail product={product} available={available} zones={zones} />
       <ProductReviewsSection
         productId={product.id}

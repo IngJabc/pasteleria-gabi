@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ProductGrid } from "@/features/catalog/components/product-grid";
@@ -7,9 +8,20 @@ import { listActiveProducts } from "@/features/catalog/queries";
 import { getProductStockMap } from "@/features/catalog/public-data";
 import { getStoreSettings } from "@/features/settings/admin-settings";
 import { createSupabaseServerClient } from "@/infrastructure/supabase/server";
+import {
+  buildStorefrontMetadata,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+} from "@/features/seo/metadata";
 import { ArrowRightIcon, FlowerIcon, HeartIcon } from "@/components/ui/icons";
 import { buttonPrimaryClass } from "@/components/ui/ui";
 import { HomepageReviewsSection } from "@/features/reviews/components/homepage-reviews";
+
+export const metadata: Metadata = buildStorefrontMetadata({
+  title: { absolute: SITE_NAME },
+  description: SITE_DESCRIPTION,
+  path: "/",
+});
 
 export default function HomePage() {
   return (
